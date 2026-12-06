@@ -1,0 +1,14 @@
+# webauthn-kit
+
+> . Part of the WyattAu estate: https://wyattsnotes.wyattau.com
+
+## Crates
+
+- [webauthn-kit](https://docs.rs/webauthn-kit): v?, 
+
+## Docs
+
+- [webauthn-kit site](https://webauthn-kit.wyattau.com/)
+- [Source](https://github.com/WyattAu/webauthn-kit)
+- [Wyatt's Notes hub](https://wyattsnotes.wyattau.com/)
+- [Estate tools](https://tools.wyattau.com/)
