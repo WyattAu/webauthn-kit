@@ -1,10 +1,10 @@
 # webauthn-kit
 
-> . Part of the WyattAu estate: https://wyattsnotes.wyattau.com
+> Standalone WebAuthn/FIDO2 passkey verification kit for Rust: CTAP2 parsing, COSE ES256/RS256 via ring, replay/freshness protection, sign-count clone detection. No storage, no framework.. Part of the WyattAu estate: https://wyattsnotes.wyattau.com
 
 ## Crates
 
-- [webauthn-kit](https://docs.rs/webauthn-kit): v?, 
+- [webauthn-kit](https://docs.rs/webauthn-kit): v1.0.0, Standalone WebAuthn/FIDO2 passkey verification kit for Rust: CTAP2 parsing, COSE ES256/RS256 via ring, replay/freshness protection, sign-count clone detection. No storage, no framework.
 
 ## Docs
 
