@@ -12,3 +12,11 @@
 - [Source](https://github.com/WyattAu/webauthn-kit)
 - [Wyatt's Notes hub](https://wyattsnotes.wyattau.com/)
 - [Estate tools](https://tools.wyattau.com/)
+
+## Related estate sites
+
+- [accessctl](https://accessctl.wyattau.com/): same estate area, Authorization policy checks.
+- [auditlog](https://auditlog.wyattau.com/): same estate area, Publishes tamper-audit; composed and exact-pinned (=0.2.3) by dissect-evidence (
+- [barbican](https://barbican.wyattau.com/): same estate area, Auth middleware (bearer/session).
+- [cryptkit](https://cryptkit.wyattau.com/): same estate area, Crypto primitives; Tier A.
+- [hdwallet](https://hdwallet.wyattau.com/): same estate area, Publishes multi-chain-wallet; Tier A.
