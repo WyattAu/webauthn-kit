@@ -5,6 +5,17 @@ Changelog](https://keepachangelog.com/): versions follow [semver](https://semver
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-09
+
+### Fixed
+
+- **ECDSA signatures in ASN.1 DER form are now accepted.** Browsers and
+  authenticators send ES256/ES384 assertions as DER, but verification used
+  `ring`'s fixed-width (`r || s`) verifiers, so every real browser assertion
+  was rejected with `SignatureVerificationFailed`. DER is now normalized to
+  fixed-width before verification (already-fixed input passes through
+  unchanged), with tests covering both encodings.
+
 ## [0.3.7] - 2026-10-05
 
 ### Added
