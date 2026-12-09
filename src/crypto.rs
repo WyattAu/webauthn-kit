@@ -245,6 +245,59 @@ pub fn parse_cose_key(cose_bytes: &[u8]) -> Result<(i32, CosePublicKey), Webauth
     }
 }
 
+/// Convert an ASN.1 DER ECDSA signature (the WebAuthn wire form) to the
+/// fixed-width `r || s` encoding `ring` verifies. Input that is already
+/// fixed-width is returned unchanged, so both forms are accepted.
+fn ecdsa_der_to_fixed(der: &[u8], component_len: usize) -> Option<Vec<u8>> {
+    if der.len() == component_len * 2 {
+        return Some(der.to_vec());
+    }
+    // SEQUENCE { INTEGER r, INTEGER s }
+    let mut i = 0;
+    if *der.get(i)? != 0x30 {
+        return None;
+    }
+    i += 1;
+    let _seq_len = read_der_len(der, &mut i)?;
+    let mut out = Vec::with_capacity(component_len * 2);
+    for _ in 0..2 {
+        if *der.get(i)? != 0x02 {
+            return None;
+        }
+        i += 1;
+        let len = read_der_len(der, &mut i)?;
+        let mut int = der.get(i..i.checked_add(len)?)?;
+        i += len;
+        while int.len() > 1 && int[0] == 0 {
+            int = &int[1..];
+        }
+        if int.len() > component_len {
+            return None;
+        }
+        out.extend(std::iter::repeat_n(0u8, component_len - int.len()));
+        out.extend_from_slice(int);
+    }
+    Some(out)
+}
+
+fn read_der_len(buf: &[u8], i: &mut usize) -> Option<usize> {
+    let b = *buf.get(*i)?;
+    *i += 1;
+    if b < 0x80 {
+        return Some(b as usize);
+    }
+    let n = (b & 0x7f) as usize;
+    if n == 0 || n > 2 {
+        return None;
+    }
+    let mut len = 0usize;
+    for _ in 0..n {
+        len = (len << 8) | *buf.get(*i)? as usize;
+        *i += 1;
+    }
+    Some(len)
+}
+
 /// Verify a COSE signature using the parsed public key.
 ///
 /// # Security notes / threat assumptions
@@ -256,7 +309,9 @@ pub fn parse_cose_key(cose_bytes: &[u8]) -> Result<(i32, CosePublicKey), Webauth
 /// - `signed_data` and `signature` are attacker-controlled. Verification uses
 ///   `ring`'s constant-time implementations
 ///   (`ECDSA_P256_SHA256_FIXED`, `ECDSA_P384_SHA384_FIXED`, `ED25519`,
-///   `RSA_PKCS1_2048_8192_SHA256`).
+///   `RSA_PKCS1_2048_8192_SHA256`). ECDSA signatures arrive as ASN.1 DER from
+///   browsers and are normalized to fixed-width before verification; input
+///   that is already fixed-width is accepted unchanged.
 /// - RSA keys smaller than 2048 bits are rejected by `ring`'s
 ///   `RSA_PKCS1_2048_8192_SHA256` parameters.
 ///
@@ -289,8 +344,11 @@ pub fn verify_cose_signature(
                 &signature::ECDSA_P256_SHA256_FIXED,
                 &public_key_bytes,
             );
+            // WebAuthn browsers send ASN.1 DER; ring wants fixed-width r||s.
+            let signature = ecdsa_der_to_fixed(signature, 32)
+                .ok_or(WebauthnError::SignatureVerificationFailed)?;
             public_key
-                .verify(signed_data, signature)
+                .verify(signed_data, &signature)
                 .map_err(|_| WebauthnError::SignatureVerificationFailed)?;
             Ok(())
         }
@@ -310,8 +368,11 @@ pub fn verify_cose_signature(
                 &signature::ECDSA_P384_SHA384_FIXED,
                 &public_key_bytes,
             );
+            // WebAuthn browsers send ASN.1 DER; ring wants fixed-width r||s.
+            let signature = ecdsa_der_to_fixed(signature, 48)
+                .ok_or(WebauthnError::SignatureVerificationFailed)?;
             public_key
-                .verify(signed_data, signature)
+                .verify(signed_data, &signature)
                 .map_err(|_| WebauthnError::SignatureVerificationFailed)?;
             Ok(())
         }
@@ -664,6 +725,52 @@ pub(crate) mod tests {
             wrong_result,
             Err(WebauthnError::SignatureVerificationFailed)
         ));
+    }
+
+    #[test]
+    fn test_verify_cose_signature_es256_der_encoded() {
+        // Browsers/authenticators send ASN.1 DER ECDSA signatures; the
+        // verifier must normalize them to fixed-width.
+        use ring::signature::{EcdsaKeyPair, KeyPair as _, ECDSA_P256_SHA256_ASN1_SIGNING};
+
+        let rng = ring::rand::SystemRandom::new();
+        let pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
+        let key_pair =
+            EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8.as_ref(), &rng)
+                .unwrap();
+        let public_key_bytes = key_pair.public_key().as_ref().to_vec();
+        let cose_key = CosePublicKey::Ec2 {
+            x: public_key_bytes[1..33].to_vec(),
+            y: public_key_bytes[33..65].to_vec(),
+        };
+        let message = b"der encoded assertion";
+        let signature = key_pair.sign(&rng, message).unwrap();
+        assert_eq!(
+            signature.as_ref()[0],
+            0x30,
+            "ring ASN1 signer must emit DER"
+        );
+
+        let result = verify_cose_signature(COSE_ALG_ES256, &cose_key, message, signature.as_ref());
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_ecdsa_der_to_fixed() {
+        // SEQUENCE { INTEGER 0x01, INTEGER 0x02 } -> 32-byte r || 32-byte s
+        let der = [0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x02];
+        let fixed = ecdsa_der_to_fixed(&der, 32).unwrap();
+        assert_eq!(fixed.len(), 64);
+        assert_eq!(fixed[31], 1);
+        assert_eq!(fixed[63], 2);
+        // DER with a high-bit r gets a 0x00 pad that must be stripped.
+        let der = [0x30, 0x07, 0x02, 0x02, 0x00, 0x80, 0x02, 0x01, 0x01];
+        let fixed = ecdsa_der_to_fixed(&der, 32).unwrap();
+        assert_eq!(fixed[31], 0x80);
+        // Already fixed-width passes through.
+        assert_eq!(ecdsa_der_to_fixed(&[7u8; 64], 32).unwrap(), vec![7u8; 64]);
+        // Garbage is rejected.
+        assert!(ecdsa_der_to_fixed(&[0x31, 0x00], 32).is_none());
     }
 
     #[test]
