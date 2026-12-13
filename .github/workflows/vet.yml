@@ -19,9 +19,13 @@ on:
     # Weekly, Monday 06:00 UTC — catches newly-published audit failures.
     - cron: "0 6 * * 1"
 
+permissions:
+  contents: read
+
 jobs:
   vet:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
