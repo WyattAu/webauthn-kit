@@ -268,8 +268,11 @@ fn ecdsa_der_to_fixed(der: &[u8], component_len: usize) -> Option<Vec<u8>> {
         let len = read_der_len(der, &mut i)?;
         let mut int = der.get(i..i.checked_add(len)?)?;
         i += len;
-        while int.len() > 1 && int[0] == 0 {
-            int = &int[1..];
+        while let Some((0, rest)) = int.split_first() {
+            if rest.is_empty() {
+                break;
+            }
+            int = rest;
         }
         if int.len() > component_len {
             return None;
