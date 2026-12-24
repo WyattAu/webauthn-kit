@@ -45,3 +45,6 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [package.metadata.layers]
 tier = "L1"
+
+[profile.test]
+overflow-checks = true
