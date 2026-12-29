@@ -55,6 +55,7 @@ Changelog](https://keepachangelog.com/): versions follow [semver](https://semver
 ## [0.3.6] - 2026-10-05
 
 ### Fixed
+
 - **`check_sign_count` accepted an unchanged counter, so a replayed assertion
   passed the clone check.** The rule was `new < current`; WebAuthn §7.2 makes
   the clone signal a count *not greater than* the stored one, so the check is
@@ -72,11 +73,13 @@ Changelog](https://keepachangelog.com/): versions follow [semver](https://semver
   zero as a decrease and refused it.
 
 ### Fixed (build)
+
 - `cargo clippy --all-targets` failed on `master`: a `slicing may panic` denial
   in `protocol.rs` and an unused `cbor_map_entries` import. The library now
   lints clean.
 
 ### Fixed (tests)
+
 - **Six tests in `tests/vectors.rs` were failing on `master`** and had been for
   long enough to look intentional. Two distinct fixture errors:
   - Four tests wrote the COSE `alg` label as `2`. The label is `3`; WebAuthn
@@ -88,11 +91,13 @@ Changelog](https://keepachangelog.com/): versions follow [semver](https://semver
     verifier correctly reported "missing authData" for an object that had one.
 
 ### Added
+
 - A test that parses the `credentialPublicKey` bytes published in WebAuthn
   L2 §6.5.1.1 verbatim, and checks the decoded `alg` and both EC2 coordinates.
   Published bytes are the one interop check that cannot drift.
 
 ### Changed
+
 - `test_check_sign_count_monotonic` and the fuzz suite's
   `sign_count_equal_accepted` asserted the old, weaker rule. Both now assert the
   §7.2 rule, so the suite fails if the gap returns.
