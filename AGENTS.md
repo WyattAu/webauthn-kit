@@ -1,4 +1,4 @@
-# AGENTS.md — webauthn-kit
+# AGENTS.md: webauthn-kit
 
 <!-- gen-agents-md v1 managed: begin (regenerate with scripts/gen-agents-md.py) -->
 Generated 2026-12-09 from engineering-standards/estate.yml.
@@ -10,7 +10,7 @@ Generated 2026-12-09 from engineering-standards/estate.yml.
 | area | auth |
 | status | support |
 | crates.io | `webauthn-kit` |
-| site | https://webauthn-kit.wyattau.com/ |
+| site | <https://webauthn-kit.wyattau.com/> |
 | docs tier | k |
 
 **Canon**: validation ladder and invariants live in engineering-standards/
